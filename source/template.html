@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>建筑与结构 · 初一科技课</title>
+<style>
+:root{
+  --bg:#080e1c; --panel:#0e182c; --panel2:#142239; --line:#263a60;
+  --text:#e9f1ff; --muted:#94a8cc; --cyan:#37e2d5; --orange:#ff9f43;
+  --blue:#5b9dff; --green:#7ee787; --red:#ff6b7a; --gold:#ffd166;
+  --soft:rgba(120,160,220,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#04070f;overflow:hidden}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  color:var(--text);-webkit-font-smoothing:antialiased}
+#viewport{position:fixed;inset:0;background:#04070f}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;
+  transform:translate(-50%,-50%) scale(var(--scale,1));
+  background:var(--bg);overflow:hidden;box-shadow:0 0 90px rgba(0,0,0,.9)}
+#stage::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(110% 80% at 75% 0%,rgba(30,60,120,.20),transparent 60%),
+             radial-gradient(80% 70% at 0% 100%,rgba(20,50,100,.16),transparent 65%)}
+
+/* ---------- 页面 ---------- */
+.slide{position:absolute;inset:0;z-index:1;opacity:0;visibility:hidden;pointer-events:none}
+.slide.active{opacity:1;visibility:visible;pointer-events:auto;z-index:3;animation:fadeIn .22s ease both}
+.slide.noanim.active{animation:none}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ---------- 分步出现（演讲者控制） ---------- */
+.step{opacity:0;visibility:hidden;transform:translateY(14px);pointer-events:none;
+  transition:opacity .4s ease,transform .4s ease,visibility 0s linear .4s}
+.step.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;
+  transition:opacity .4s ease,transform .4s ease,visibility 0s}
+@media (prefers-reduced-motion:reduce){.step,.step.on{transition:none}}
+.no-transition .step{transition:none!important}
+
+/* ---------- 页眉 ---------- */
+.head{position:absolute;left:64px;top:44px;right:64px;z-index:2}
+.head h2{font-size:38px;font-weight:700;letter-spacing:.04em;line-height:1.25}
+
+/* ---------- 正文：左一句，右一图 ---------- */
+.body{position:absolute;left:64px;right:64px;top:160px;bottom:44px;z-index:2;
+  display:grid;grid-template-columns:372px 1fr;gap:24px}
+.left{display:flex;flex-direction:column;min-width:0;padding-bottom:58px}
+.brief{font-size:23px;line-height:1.7;letter-spacing:.01em}
+.brief em{font-style:normal;color:var(--cyan);font-weight:700}
+.brief b{color:#fff;font-weight:700}
+.controls{margin-top:24px;display:flex;flex-direction:column;gap:12px}
+.fb{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);
+  font-size:17px;line-height:1.6;color:var(--muted)}
+.fb.good{color:var(--green)} .fb.bad{color:var(--red)}
+.fb:empty{display:none}
+
+/* ---------- 控件 ---------- */
+.row{display:flex;flex-wrap:wrap;gap:10px}
+button{font-family:inherit;font-size:17px;cursor:pointer;border-radius:10px;padding:11px 18px;
+  background:var(--panel2);color:var(--text);border:1px solid var(--line);transition:.15s}
+button:hover{border-color:var(--blue);background:#1b2d4d}
+button.primary{background:var(--blue);color:#06122b;border-color:var(--blue);font-weight:700}
+button.primary:hover{background:#7db2ff}
+button.sel{border-color:var(--cyan);background:rgba(55,226,213,.12);color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2 button,.grid3 button{width:100%;padding:12px 8px}
+.mat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 6px!important;line-height:1.3}
+.mat small{font-size:12px;color:var(--muted)}
+.mat.sel small{color:var(--cyan)}
+.secbtn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px!important;font-size:15px!important}
+.secbtn svg{width:44px;height:34px}
+.opt{display:flex;align-items:center;gap:10px;font-size:17px;color:var(--text);
+  background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:11px 14px;cursor:pointer;transition:.15s}
+.opt:hover{border-color:var(--blue)}
+.opt input{width:16px;height:16px;accent-color:var(--cyan);cursor:pointer}
+.sline{display:flex;align-items:center;justify-content:space-between;
+  font-size:17px;color:var(--muted)}
+.sline b{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:22px;accent-color:var(--cyan);cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);line-height:1.5}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- 演示台 ---------- */
+.screen{position:relative;align-self:start;width:100%;border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;background:#0d1628;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#cv{display:block;width:100%;height:auto;position:relative;z-index:1}
+#cv3{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;
+  opacity:0;transition:opacity .35s ease;pointer-events:none;background:#0a1425}
+.screen.three #cv3{opacity:1}
+#cv.grab{cursor:grab} #cv.grabbing{cursor:grabbing}
+#cv.point{cursor:pointer}
+
+/* ---------- 封面（无动画） ---------- */
+.cover-inner{position:absolute;left:96px;top:50%;transform:translateY(-50%);z-index:2;width:540px}
+.cover-inner .kicker{font-size:20px;letter-spacing:.32em;color:var(--cyan);margin-bottom:22px}
+.cover-inner h1{font-size:96px;font-weight:700;letter-spacing:.08em;line-height:1.15}
+.cover-inner .sub{margin-top:26px;font-size:22px;line-height:1.7;color:var(--muted);width:460px}
+.cover-photo{position:absolute;right:64px;top:50%;transform:translateY(-50%);
+  width:560px;height:420px;border-radius:20px;overflow:hidden;z-index:1;
+  border:1px solid rgba(120,160,220,.22);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.cover-photo img{display:block;width:100%;height:100%;object-fit:cover;
+  filter:saturate(.95) contrast(1.05) brightness(.95)}
+.cover-photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,7,15,0) 60%,rgba(4,7,15,.4))}
+.cover-photo figcaption{position:absolute;left:18px;bottom:14px;z-index:2;font-size:13px;
+  letter-spacing:.06em;color:rgba(233,241,255,.72)}
+/* 封面到主画面之间的过渡 */
+.cover::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,#080e1c 0%,rgba(8,14,28,.6) 36%,rgba(8,14,28,0) 55%)}
+
+/* ---------- 结束页 ---------- */
+.end-inner{position:absolute;left:0;right:0;top:210px;text-align:center;z-index:2}
+.end-inner .big{font-size:74px;font-weight:700;letter-spacing:.16em;text-indent:.16em}
+.end-inner .cn{font-size:27px;letter-spacing:.14em;color:var(--cyan);margin-top:22px}
+.end-inner .meta{font-size:18px;letter-spacing:.06em;color:var(--muted);margin-top:36px}
+
+/* ---------- HUD ---------- */
+.pager{position:absolute;right:24px;bottom:12px;z-index:10;font-size:14px;
+  letter-spacing:.12em;color:var(--muted);font-variant-numeric:tabular-nums}
+.pager b{color:var(--text);font-weight:600}
+.progress{position:absolute;left:0;bottom:0;height:2px;width:100%;background:rgba(255,255,255,.06);z-index:10}
+.progress i{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,rgba(55,226,213,.4),var(--cyan));transition:width .35s ease}
+.ctrls{position:absolute;right:24px;top:20px;z-index:12;display:flex;gap:8px}
+.ctrl{width:34px;height:34px;padding:0;border-radius:9px;border:1px solid var(--soft);
+  background:rgba(9,14,28,.55);color:var(--muted);display:grid;place-items:center;font-size:18px}
+.ctrl:hover{color:var(--text);border-color:var(--cyan);background:var(--panel2)}
+.ctrl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.pnav{position:absolute;left:26px;bottom:14px;z-index:12;display:flex;gap:10px}
+.pnav button{width:44px;height:44px;padding:0;border-radius:12px;border:1px solid var(--soft);
+  background:rgba(9,14,28,.62);color:var(--text);display:grid;place-items:center;
+  cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.pnav button:hover{border-color:var(--cyan);background:var(--panel2);color:var(--cyan)}
+.pnav button:active{transform:scale(.95)}
+.pnav button:disabled{opacity:.26;cursor:default;border-color:var(--soft);
+  background:rgba(9,14,28,.4);color:var(--muted)}
+.pnav svg{width:22px;height:22px;stroke:currentColor;fill:none;
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 目录 / 黑屏 ---------- */
+.overlay{position:absolute;inset:0;z-index:20;background:rgba(6,10,22,.95);
+  opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;padding:44px 64px}
+.overlay.show{opacity:1;visibility:visible}
+.ov-head{display:flex;justify-content:space-between;align-items:flex-end}
+.ov-head h2{font-size:30px;font-weight:700;letter-spacing:.1em}
+.ov-head h2 small{font-size:13px;letter-spacing:.2em;color:var(--muted);margin-left:12px;font-weight:400}
+.ov-head span{font-size:16px;letter-spacing:.16em;color:var(--muted)}
+.toc{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:24px}
+.toc-item{border:1px solid var(--soft);border-radius:12px;padding:13px 16px;cursor:pointer;
+  display:flex;gap:14px;align-items:baseline;background:rgba(255,255,255,.02);transition:.18s}
+.toc-item:hover{border-color:var(--cyan);background:rgba(55,226,213,.07)}
+.toc-item.cur{border-color:var(--cyan);background:rgba(55,226,213,.11)}
+.toc-item .n{font-size:15px;color:var(--cyan);font-variant-numeric:tabular-nums}
+.toc-item .t{font-size:18px;font-weight:600}
+.ov-foot{margin-top:22px;font-size:15px;letter-spacing:.1em;color:var(--muted)}
+.ov-foot b{color:var(--text);font-weight:600}
+.blackout{position:absolute;inset:0;background:#000;z-index:25;opacity:0;visibility:hidden;
+  transition:.25s;display:grid;place-items:center;cursor:pointer}
+.blackout.show{opacity:1;visibility:visible}
+.blackout span{font-size:16px;letter-spacing:.3em;color:rgba(255,255,255,.3)}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+
+    <!-- 封面 -->
+    <section class="slide cover noanim active">
+      <div class="cover-inner">
+        <div class="kicker">初一科技课 · 结构</div>
+        <h1>建筑<br>与结构</h1>
+        <div class="sub">楼为什么站得住？桥为什么跨得过？<br>从一根杆的推与拉开始。</div>
+      </div>
+      <figure class="cover-photo">
+        <img src="data:image/jpeg;base64,__COVER__" alt="黄昏下一座钢桁架桥与远处的高层建筑">
+        <figcaption>钢桁架桥 · 桁架把力分给每一根杆</figcaption>
+      </figure>
+    </section>
+
+    <!-- 授课页（内容随站点切换） -->
+    <section class="slide lesson" id="lesson">
+      <div class="head step"><h2 id="title"></h2></div>
+      <div class="body">
+        <div class="left">
+          <p class="brief step" id="brief"></p>
+          <div class="controls step" id="controls"></div>
+          <div class="fb" id="fb"></div>
+        </div>
+        <div class="screen step"><canvas id="cv3"></canvas><canvas id="cv"></canvas></div>
+      </div>
+    </section>
+
+    <!-- 结束页 -->
+    <section class="slide end noanim">
+      <div class="end-inner">
+        <div class="big step">力要有人接住</div>
+        <div class="cn step">拱把它压下去 · 索把它拉起来 · 三角形把它分给每一根杆</div>
+      </div>
+    </section>
+
+    <div class="pager" id="pager"></div>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="ctrls">
+      <button class="ctrl" id="btnMenu" title="目录 (O)">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button class="ctrl" id="btnFull" title="全屏 (F)">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="pnav">
+      <button id="btnPrev" title="上一页 (←)" aria-label="上一页">
+        <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="btnNext" title="下一页 (→)" aria-label="下一页">
+        <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <!-- 目录 -->
+    <div class="overlay" id="overlay">
+      <div class="ov-head">
+        <h2>目录 <small>CONTENTS</small></h2>
+        <span>建筑与结构</span>
+      </div>
+      <div class="toc" id="toc"></div>
+      <div class="ov-foot">← → 翻页 / 逐步显示　·　<b>O</b> 目录　·　<b>F</b> 全屏　·　<b>B</b> 黑屏　·　<b>Esc</b> 退出　·　<b>#5</b> 直接定位</div>
+    </div>
+
+    <!-- 黑屏 -->
+    <div class="blackout" id="blackout"><span>B / ESC 返回</span></div>
+  </div>
+</div>
+
+<script>/*__THREE__*/</script>
+<script>
+/* ========================= 演示台绘制（逻辑画布 760 × 480） ========================= */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const W=760,H=480, dpr=Math.min(2,window.devicePixelRatio||1);
+cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+const C={bg:'#0d1628',text:'#e9f1ff',muted:'#94a8cc',cyan:'#37e2d5',orange:'#ff9f43',
+  blue:'#5b9dff',green:'#7ee787',red:'#ff6b7a',gold:'#ffd166',line:'#263a60',
+  steel:'#8fa3c8',stone:'#b9bcc4',concrete:'#8d949e',wood:'#c8915a'};
+const F='"PingFang SC","Microsoft YaHei",sans-serif';
+const TENSION=C.cyan, COMP=C.orange;                 /* 全课统一：青 = 受拉，橙 = 受压 */
+/* 实景照片（内嵌）：赵州桥（公有领域）、明石海峡大桥（CC BY-SA 3.0） */
+const IMG_SRC={zhao:'data:image/jpeg;base64,__ZHAO__',akashi:'data:image/jpeg;base64,__AKASHI__'};
+const IMG={};
+['zhao','akashi'].forEach(k=>{IMG[k]=new Image();IMG[k].src=IMG_SRC[k];});
+
+function bg(){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(91,157,255,.06)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}}
+function T(s,x,y,sz,col,align,weight){ctx.font=(weight||'400')+' '+sz+'px '+F;
+  ctx.fillStyle=col||C.text;ctx.textAlign=align||'left';ctx.textBaseline='alphabetic';ctx.fillText(s,x,y);}
+function rr(x,y,w,h,r,fill,stroke,lw){ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);
+  if(fill){ctx.fillStyle=fill;ctx.fill();} if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
+function seg(x1,y1,x2,y2,col,lw,dash){ctx.save();if(dash)ctx.setLineDash(dash);
+  ctx.strokeStyle=col;ctx.lineWidth=lw||2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
+function arrow(x1,y1,x2,y2,col,lw,hd){const h=hd||9;ctx.strokeStyle=col;ctx.lineWidth=lw||2;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1);ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-h*Math.cos(a-.52),y2-h*Math.sin(a-.52));
+  ctx.lineTo(x2-h*Math.cos(a+.52),y2-h*Math.sin(a+.52));ctx.closePath();ctx.fillStyle=col;ctx.fill();}
+function plate(x,y,w,h){rr(x,y,w,h,10,'rgba(6,12,24,.66)','rgba(120,160,220,.22)',1);}
+function hud(){ctx.clearRect(0,0,W,H);}
+/* 实景照片小窗：等比裁切到固定框，带一行图注 */
+function inset(img,x,y,w,h,cap){
+  rr(x-1,y-1,w+2,h+2,10,'rgba(6,12,24,.7)','rgba(120,160,220,.3)',1);
+  if(img.complete&&img.naturalWidth){
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,9);ctx.clip();
+    const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    const dw=img.naturalWidth*s,dh=img.naturalHeight*s;
+    ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);ctx.restore();
+  }
+  T(cap,x+w/2,y+h+20,12,C.muted,'center');
+}
+/* 拉压图例 */
+function legend(x,y){T('',x,y);ctx.font='14px '+F;
+  ctx.fillStyle=TENSION;ctx.fillRect(x,y-11,12,12);T('受拉（杆被拉长）',x+18,y,14,C.muted);
+  ctx.fillStyle=COMP;ctx.fillRect(x+170,y-11,12,12);T('受压（杆被压短）',x+188,y,14,C.muted);}
+function ground(y,x1,x2){seg(x1,y,x2,y,'#33507f',3);
+  ctx.strokeStyle='rgba(51,80,127,.55)';ctx.lineWidth=1.5;
+  for(let x=x1;x<x2;x+=14){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-9,y+11);ctx.stroke();}}
+function pin(x,y,r){ctx.beginPath();ctx.arc(x,y,r||6,0,7);ctx.fillStyle='#0d1628';ctx.fill();
+  ctx.strokeStyle='#cfd8ea';ctx.lineWidth=2;ctx.stroke();}
+
+/* ========================= 状态与通用函数 ========================= */
+const $=id=>document.getElementById(id);
+let cur=0,S={},stepIdx=0,pageReveals=[];
+function fb(s,cls){const e=$('fb');e.textContent=s||'';e.className='fb'+(cls?' '+cls:'');}
+function setSel(act,val){document.querySelectorAll('[data-act="'+act+'"]').forEach(b=>b.classList.toggle('sel',b.dataset.m===val||b.dataset.id===val));}
+function pt(x,y){return {x,y};}
+function distSeg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+  let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));}
+/* 两圆交点，取上方那个（用于四边形连杆） */
+function circUpper(c1,r1,c2,r2){
+  const dx=c2[0]-c1[0],dy=c2[1]-c1[1],d=Math.hypot(dx,dy);
+  if(d>r1+r2||d<1e-6)return null;
+  const a=(r1*r1-r2*r2+d*d)/(2*d),h2=r1*r1-a*a;if(h2<0)return null;
+  const h=Math.sqrt(h2),mx=c1[0]+a*dx/d,my=c1[1]+a*dy/d;
+  const p1=[mx-h*dy/d,my+h*dx/d],p2=[mx+h*dy/d,my-h*dx/d];
+  return p1[1]<p2[1]?p1:p2;}
+function fmt(n,d){return n.toFixed(d==null?0:d);}
+
+/* ========================= 12 站：每站一句 + 一组控件 + 一幅演示 ========================= */
+const steps=[
+/* 0 ─ 开工：找荷载 */
+{ k:'第 1 站 · 开工', t:'一座楼，要扛住什么？',
+  brief:'右边这栋楼身上有 <em>4 种力</em>。点一点画面里的 <b>?</b>，把它们找出来。',
+  ctrls:()=>`<div class="row"><button data-act="hint1">提示一个</button><button data-act="reset1">重新找</button></div>`,
+  reset:()=>{S.f={};},
+  click:(x,y)=>{
+    const spots=[[380,150,'w'],[380,330,'live'],[236,250,'wind'],[380,408,'eq']];
+    for(const [sx,sy,id] of spots){
+      if(S.f[id]||Math.hypot(x-sx,y-sy)>34)continue;
+      S.f[id]=true;reveal(id);return;}
+  },
+  draw:(dt,t)=>{
+    bg();
+    const bx=290,by=120,bw=180,bh=280,floors=14,fh=bh/floors;
+    const windOn=S.f.wind,sway=windOn?Math.sin(t*2.2)*5:0;
+    /* 地面与地基 */
+    ground(400,40,720);
+    if(S.f.eq){ctx.save();const g=Math.sin(t*18)*4;ctx.translate(g,0);
+      for(let i=0;i<5;i++){arrow(300+i*40,418,300+i*40+(i%2?26:-26),418,C.gold,2.5,8);}ctx.restore();}
+    /* 楼体：风一来就轻微弯曲 */
+    ctx.save();ctx.beginPath();ctx.moveTo(bx,400);ctx.lineTo(bx,by+sway*.4);
+    ctx.quadraticCurveTo(bx+bw*.5,by+sway*.7-6,bx,by+sway);ctx.lineTo(bx+bw,by+sway);
+    ctx.quadraticCurveTo(bx+bw*.5,by+sway*.7-6,bx+bw,by+sway*.4);ctx.lineTo(bx+bw,400);ctx.closePath();
+    ctx.fillStyle='#1b2c4a';ctx.fill();ctx.strokeStyle=C.blue;ctx.lineWidth=2;ctx.stroke();
+    for(let i=1;i<floors;i++){const y=by+i*fh+sway*(1-i/floors);
+      seg(bx+6,y,bx+bw-6,y,'rgba(91,157,255,.28)',1);}
+    for(let i=0;i<floors;i++)for(let j=0;j<4;j++){
+      const y=by+i*fh+fh*.32+sway*(1-(i+.5)/floors);
+      ctx.fillStyle=S.f.live&&i===8?'rgba(255,209,102,.75)':'rgba(143,163,200,.22)';
+      ctx.fillRect(bx+22+j*36,y,18,10);}
+    ctx.restore();
+    /* 找到后的显示 */
+    if(S.f.w){for(const x of [330,380,430])arrow(x,150,x,372,COMP,4,14);
+      T('自重：楼本身 + 每层的东西，一直在往下压',486,150,15,COMP,'left','700');}
+    if(S.f.live){arrow(380,318,380,352,C.gold,3,10);
+      T('人和家具：使用时加上去的重量',486,330,15,C.gold,'left','700');}
+    if(S.f.wind){for(const y of [180,250,320])arrow(196,y,282,y,TENSION,4,14);
+      T('风：从侧面推',236,150,15,TENSION,'center','700');}
+    if(S.f.eq){T('地震：地面一晃，楼被来回甩',380,452,15,C.gold,'center','700');}
+    /* 未找到的问号 */
+    [[380,150,'w'],[380,330,'live'],[236,250,'wind'],[380,408,'eq']].forEach(s=>{
+      if(S.f[s[2]])return;const r=16+Math.sin(t*3)*1.5;
+      ctx.beginPath();ctx.arc(s[0],s[1],r,0,7);ctx.fillStyle='rgba(255,209,102,.18)';ctx.fill();
+      ctx.strokeStyle=C.gold;ctx.lineWidth=2;ctx.stroke();T('?',s[0],s[1]+6,18,C.gold,'center','700');});
+    const n=Object.keys(S.f).length;
+    plate(18,18,170,40);T('已找到 '+n+' / 4',30,44,16,n===4?C.green:C.text,'left','700');
+    if(n===4)T('所有力最后都要被结构传进地基',W/2,H-18,15,C.green,'center');
+  }
+},
+/* 1 ─ 压与拉 */
+{ k:'第 2 站 · 力', t:'推是压，拉是拉',
+  brief:'一根杆只有两种“受罪”方式：被推叫<em>压</em>，被拉叫<em>拉</em>。拖动滑块，看它怎么变。',
+  ctrls:()=>`<div class="sline"><span>推 ←　→ 拉</span><b id="tv">没有力</b></div>
+  <input id="tsl" type="range" min="-1" max="1" step="0.01" value="0">
+  <div class="row"><button data-act="push">推一下</button><button data-act="pull">拉一下</button></div>
+  <div class="sline" style="margin-top:8px"><span>桥墩主要受什么？</span></div>
+  <div class="grid2">
+   <label class="opt"><input type="radio" name="q2" data-opt="c">受压</label>
+   <label class="opt"><input type="radio" name="q2" data-opt="t">受拉</label></div>
+  <div class="row"><button class="primary" data-act="check2">提交</button></div>`,
+  reset:()=>{S.t=0;},
+  draw:(dt,t)=>{
+    bg();legend(40,H-22);
+    const L0=340,h=82,cy=240,len=L0*(1+.22*S.t),x1=380-len/2,x2=380+len/2;
+    /* 两端固定的墙 */
+    rr(60,cy-h,44,h*2,6,'#142239',C.line,1);rr(656,cy-h,44,h*2,6,'#142239',C.line,1);
+    /* 杆：颜色随受力变化 */
+    const col=S.t>0.02?TENSION:(S.t<-0.02?COMP:C.steel);
+    const g=ctx.createLinearGradient(0,cy-h/2,0,cy+h/2);
+    g.addColorStop(0,col);g.addColorStop(.5,'#dfe6f3');g.addColorStop(1,col);
+    rr(x1,cy-h/2,len,h,8,g,'rgba(255,255,255,.25)',1);
+    /* 内部的"纤维"：拉开变稀，压紧变密 */
+    const n=14;for(let i=1;i<n;i++){const x=x1+len*i/n;seg(x,cy-h/2+6,x,cy+h/2-6,'rgba(13,22,40,.55)',1.5);}
+    /* 端部箭头：拉向外，压向内 */
+    if(S.t>0.02){arrow(x1-6,cy-28,x1-70,cy-28,TENSION,5,16);arrow(x2+6,cy-28,x2+70,cy-28,TENSION,5,16);}
+    if(S.t<-0.02){arrow(x1-70,cy-28,x1-6,cy-28,COMP,5,16);arrow(x2+70,cy-28,x2+6,cy-28,COMP,5,16);}
+    const title=S.t>0.02?'受拉：杆被拉长了':(S.t<-0.02?'受压：杆被压短了':'没有力：原样');
+    T(title,380,110,22,S.t>0.02?TENSION:(S.t<-0.02?COMP:C.text),'center','700');
+    plate(18,18,190,40);T('长度变化 '+(S.t>=0?'+':'')+Math.round(S.t*22)+'%',30,44,16,C.text,'left','700');
+    /* 生活里的例子 */
+    const ex=[['受拉：吊绳、悬索桥的主缆、桁架里的拉杆',TENSION,300],
+              ['受压：柱子、桥墩、石拱',COMP,340]];
+    ex.forEach(e=>{ctx.fillStyle=e[1];ctx.fillRect(40,e[2]-11,10,10);T(e[0],58,e[2],14,C.muted);});
+  }
+},
+/* 2 ─ 三角形 */
+{ k:'第 3 站 · 形状', t:'三角形为什么锁得住？',
+  brief:'拖动上面的铰点。<em>四边形</em>推得动吗？换成三角形、再加一根斜撑呢？',
+  ctrls:()=>`<div class="row">
+   <button data-act="mode3" data-m="quad">四边形</button>
+   <button data-act="mode3" data-m="tri">三角形</button>
+   <button data-act="mode3" data-m="brace">四边形 + 斜撑</button></div>
+   <div class="legend"><span><i style="background:${C.cyan}"></i>斜撑</span><span>拖动画面里的圆点</span></div>`,
+  reset:()=>{S.m='quad';S.tr=[530,230];S.tl=[230,230];S.shake=0;S.moved=false;},
+  dragStart:(x,y)=>{
+    if(S.m!=='quad'){S.shake=1;fb('推不动：三条边的长度一定，三个角就定了。','good');return null;}
+    const hit=Math.hypot(x-S.tr[0],y-S.tr[1])<28?'tr':(Math.hypot(x-S.tl[0],y-S.tl[1])<28?'tl':null);
+    return hit?{v:hit}:null;
+  },
+  dragMove:(x,y,d)=>{
+    const BL=[230,380],BR=[530,380];
+    x=Math.max(90,Math.min(700,x));y=Math.max(70,Math.min(360,y));
+    if(d.v==='tr'){
+      const dx=x-BL[0],dy=y-BL[1],dd=Math.hypot(dx,dy);
+      if(dd>446){x=BL[0]+dx/dd*446;y=BL[1]+dy/dd*446;}
+      const tl=circUpper(BL,150,[x,y],300);
+      if(tl){S.tr=[x,y];S.tl=tl;}
+    }else{
+      const dx=x-BR[0],dy=y-BR[1],dd=Math.hypot(dx,dy);
+      if(dd>446){x=BR[0]+dx/dd*446;y=BR[1]+dy/dd*446;}
+      const tr=circUpper(BR,150,[x,y],300);
+      if(tr){S.tl=[x,y];S.tr=tr;}
+    }
+    S.moved=true;
+  },
+  dragEnd:()=>{if(S.moved&&S.m==='quad')fb('四条边一根都没变长、没变短，它却歪了：边长不变，角度照样能变。');},
+  click:()=>{},
+  draw:(dt,t)=>{
+    bg();S.shake*=Math.pow(.02,dt);
+    const j=Math.sin(t*45)*4*S.shake;
+    ground(380,120,640);
+    const BL=[230+j,380],BR=[530-j,380];
+    const bars=[];
+    if(S.m==='tri'){
+      const apex=[380+j*1.2,200];bars.push([BL,apex],[apex,BR],[BL,BR]);
+    }else{
+      const TL=[S.tl[0]+j,S.tl[1]],TR=[S.tr[0]+j,S.tr[1]];
+      bars.push([BL,TL],[TL,TR],[TR,BR],[BL,BR]);
+      if(S.m==='brace')bars.push([BL,TR,C.cyan]);
+    }
+    bars.forEach(b=>{seg(b[0][0],b[0][1],b[1][0],b[1][1],b[2]||C.blue,13);});
+    bars.forEach(b=>{pin(b[0][0],b[0][1]);pin(b[1][0],b[1][1]);});
+    /* 固定铰 */
+    [BL,BR].forEach(p=>{ctx.beginPath();ctx.moveTo(p[0]-14,p[1]);ctx.lineTo(p[0]+14,p[1]);ctx.lineTo(p[0],p[1]+16);ctx.closePath();
+      ctx.fillStyle='#33507f';ctx.fill();});
+    const title=S.m==='tri'?'三角形：三条边一定，形状就锁死':
+             (S.m==='brace'?'加一根斜撑，四边形变成两个三角形':'四边形：一个能活动的“机构”');
+    T(title,380,80,21,S.m==='quad'&&S.moved?C.red:C.text,'center','700');
+    if(S.m==='quad'&&!S.moved)T('拖住右上角或左上角的圆点，往旁边拉',380,118,15,C.muted,'center');
+    if(S.m==='brace'){T('斜撑把两个对角钉死，再也推不动',380,118,15,C.cyan,'center');}
+    plate(18,18,236,40);T('边长：'+(S.m==='quad'?(S.moved?'没变，角变了':'原始状态'):'全部锁定'),30,44,15,S.m==='quad'&&S.moved?C.red:C.green,'left','700');
+    if(S.m==='tri')T('看看铁塔、屋顶架、桥梁：到处都是三角形',380,H-18,14,C.muted,'center');
+  }
+},
+/* 3 ─ 梁的弯曲 */
+{ k:'第 4 站 · 梁', t:'一根梁，上下两面在做什么？',
+  brief:'梁架在两个支座上，中间压一下。<em>上面</em>被压短，<em>下面</em>被拉长，中间那层几乎不出力。',
+  ctrls:()=>`<div class="sline"><span>跨度</span><b id="Lv">12 m</b></div>
+  <input id="Lsl" type="range" min="8" max="22" step="1" value="12">
+  <div class="sline"><span>截面怎么放（材料一样多）</span></div>
+  <div class="grid3">
+   <button class="secbtn" data-act="sec" data-m="flat"><svg viewBox="0 0 44 34"><rect x="4" y="13" width="36" height="8" rx="1" fill="#8fa3c8"/></svg>平放</button>
+   <button class="secbtn" data-act="sec" data-m="tall"><svg viewBox="0 0 44 34"><rect x="16" y="3" width="12" height="28" rx="1" fill="#8fa3c8"/></svg>立放</button>
+   <button class="secbtn" data-act="sec" data-m="ibeam"><svg viewBox="0 0 44 34"><path d="M8 3h28v6h-10v16h10v6H8v-6h10V9H8z" fill="#8fa3c8"/></svg>工字钢</button></div>`,
+  reset:()=>{S.L=12;S.sec='flat';},
+  draw:(dt,t)=>{
+    bg();
+    const sec={flat:{I:1,h:1,n:'平放'},tall:{I:9,h:3,n:'立放'},ibeam:{I:20,h:3,n:'工字钢'}}[S.sec];
+    const rel=Math.pow(S.L/12,3)/sec.I;            /* 挠度 ∝ 跨度³ / 惯性矩 */
+    const d=Math.min(170,rel*30),sx=180,ex=580,cy=230,ht=26*sec.h*(sec.h>1?.9:1),bx=380;
+    /* 支座 */
+    [sx,ex].forEach(x=>{ctx.beginPath();ctx.moveTo(x,cy+ht/2+2);ctx.lineTo(x-26,cy+ht/2+44);ctx.lineTo(x+26,cy+ht/2+44);ctx.closePath();
+      ctx.fillStyle='#1b2c4a';ctx.fill();ctx.strokeStyle=C.blue;ctx.lineWidth=2;ctx.stroke();});
+    ground(cy+ht/2+44,sx-60,ex+60);
+    /* 荷载 */
+    arrow(bx,90,bx,cy-d-ht/2-6,C.gold,5,16);T('压一下',bx,80,15,C.gold,'center','700');
+    /* 挠曲形状：简支梁中点加载 */
+    const shape=x=>{const xi=Math.abs(x-bx)/((ex-sx)/2);return xi>=1?0:d*(3*xi-4*xi*xi*xi)/2;};
+    const top=[],bot=[],mid=[];
+    for(let x=sx;x<=ex;x+=10){const s=shape(x);top.push([x,cy-ht/2+s]);mid.push([x,cy+s]);bot.push([x,cy+ht/2+s]);}
+    const path=p=>{ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));};
+    /* 梁体 */
+    ctx.beginPath();top.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));
+    for(let i=bot.length-1;i>=0;i--)ctx.lineTo(bot[i][0],bot[i][1]);ctx.closePath();
+    ctx.fillStyle='#1b2c4a';ctx.fill();
+    path(top);ctx.strokeStyle=COMP;ctx.lineWidth=5;ctx.stroke();
+    path(bot);ctx.strokeStyle=TENSION;ctx.lineWidth=5;ctx.stroke();
+    path(mid);ctx.setLineDash([8,8]);ctx.strokeStyle='rgba(233,241,255,.6)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+    /* 上下面的"刻度"：上面变密，下面变疏 */
+    const dn=Math.min(1,d/60);
+    for(let x=sx+10;x<ex;x+=24){const s=shape(x);
+      const shrinkTop=(x-sx)/(ex-sx)*(1-(x-sx)/(ex-sx))*4;        /* 越靠中间变形越大 */
+      ctx.fillStyle=COMP;ctx.fillRect(x,cy-ht/2+s-7,2,7*(1-.6*dn*shrinkTop));
+      ctx.fillStyle=TENSION;ctx.fillRect(x,cy+ht/2+s,2,7*(1+.6*dn*shrinkTop));}
+    const sy=shape(ex-10);
+    seg(ex-10,cy-ht/2+sy,606,cy-30,'rgba(255,159,67,.5)',1);
+    seg(ex-10,cy+ht/2+sy,606,cy+34,'rgba(55,226,213,.5)',1);
+    T('上面：被压短',612,cy-26,15,COMP,'left','700');
+    T('中间：长度不变',612,cy+4,13,C.muted,'left');
+    T('下面：被拉长',612,cy+38,15,TENSION,'left','700');
+    plate(18,18,214,40);T('弯下去 '+(d*0.6).toFixed(1)+' cm（按比例）',30,44,16,C.text,'left','700');
+    plate(W-238,18,220,40);T('相对挠度 1 / '+Math.round(sec.I/Math.pow(S.L/12,3)*1),W-30,44,16,C.text,'right','700');
+    T('变形已放大 · 跨度越长，弯得越厉害（三次方）',W/2,H-18,13,C.muted,'center');
+  }
+},
+/* 4 ─ 拱 */
+{ k:'第 5 站 · 拱', t:'拱：让石头只受压',
+  brief:'石头怕拉不怕压。<em>拱</em>把上面的重量变成沿拱圈的<em>压力</em>，一路传到两端。',
+  ctrls:()=>`<div class="sline"><span>桥面上的重量</span><b id="qv">2 倍</b></div>
+  <input id="qsl" type="range" min="1" max="3" step="0.1" value="2">
+  <div class="row"><button data-act="abut" class="primary">拆掉两端的拱脚</button><button data-act="rebuild">重建</button></div>`,
+  reset:()=>{S.q=2;S.s=0;},
+  tick:(dt)=>{if(S.abut)S.s=Math.min(1,S.s+dt*.9);},
+  draw:(dt,t)=>{
+    bg();
+    const s=S.s,base=400,cx=340,a0=180,b0=150;
+    const a=a0*(1+.55*s),b=b0*(1-.92*s);
+    /* 地基与拱脚 */
+    ground(base,40,720);
+    const abW=54,slide=s*70;
+    if(S.s<1){ctx.fillStyle='#3a4a66';
+      rr(160-abW-slide,base-170,abW,170,4,'#2b3a55',C.line,1);rr(520+slide,base-170,abW,170,4,'#2b3a55',C.line,1);}
+    /* 拱上方的实墙与桥面 */
+    const N=13,pts=[];
+    for(let i=0;i<=N;i++){const th=Math.PI-i*Math.PI/N;pts.push([cx+a*Math.cos(th),base-b*Math.sin(th)]);}
+    ctx.beginPath();ctx.moveTo(140,base);ctx.lineTo(140,pts[0][1]-28);
+    ctx.lineTo(pts[0][0],pts[0][1]-28);pts.forEach(p=>ctx.lineTo(p[0],p[1]-16));ctx.lineTo(540,pts[N][1]-28);
+    ctx.lineTo(540,base);ctx.closePath();ctx.fillStyle='#16233b';ctx.fill();
+    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+    ctx.lineTo(pts[N][0],base);ctx.lineTo(pts[0][0],base);ctx.closePath();ctx.fillStyle=C.bg;ctx.fill();
+    /* 桥面 */
+    const dy=-28-(s*20);
+    rr(110,pts[6][1]+dy-14,460,14,3,'#1b2c4a',C.blue,1.5);
+    /* 拱圈：一块块楔形石 */
+    for(let i=0;i<N;i++){const p=pts[i],q=pts[i+1];
+      const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,nx=(p[1]-q[1]),ny=(q[0]-p[0]),nl=Math.hypot(nx,ny)||1;
+      const ox=nx/nl*13,oy=ny/nl*13;
+      ctx.beginPath();ctx.moveTo(p[0]+ox,p[1]+oy);ctx.lineTo(q[0]+ox,q[1]+oy);
+      ctx.lineTo(q[0]-ox,q[1]-oy);ctx.lineTo(p[0]-ox,p[1]-oy);ctx.closePath();
+      ctx.fillStyle=i===6?C.gold:C.stone;ctx.fill();ctx.strokeStyle='#0d1628';ctx.lineWidth=1.5;ctx.stroke();}
+    /* 荷载 */
+    for(let i=0;i<5;i++){const x=150+i*95,len=18+S.q*12;
+      arrow(x,90,x,90+len,C.gold,3.5,10);}
+    T('重量压下来',300,78,14,C.gold,'center');
+    /* 拱圈内的压力：沿切线指向两端 */
+    if(s<.6){for(let i=1;i<6;i++){const p=pts[i],q=pts[i+1],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+      const ang=Math.atan2(q[1]-p[1],q[0]-p[0]);
+      arrow(m[0]-Math.cos(ang)*8,m[1]-Math.sin(ang)*8,m[0]+Math.cos(ang)*26,m[1]+Math.sin(ang)*26,COMP,3,10);
+      const p2=pts[N-i],q2=pts[N-i-1],m2=[(p2[0]+q2[0])/2,(p2[1]+q2[1])/2];
+      const ang2=Math.atan2(q2[1]-p2[1],q2[0]-p2[0]);
+      arrow(m2[0]-Math.cos(ang2)*8,m2[1]-Math.sin(ang2)*8,m2[0]+Math.cos(ang2)*26,m2[1]+Math.sin(ang2)*26,COMP,3,10);}}
+    /* 拱脚受力：往下、往外 */
+    if(s<.3){arrow(170,300,120,345,COMP,4,14);arrow(510,300,560,345,COMP,4,14);
+      T('拱脚：往下、往外推',340,468,14,COMP,'center','700');}
+    T('压力沿拱圈走',340,pts[0][1]-56,15,COMP,'center','700');
+    if(s>=1){T('塌了：拱脚守不住，拱就散了',340,120,22,C.red,'center','700');}
+    inset(IMG.zhao,548,18,196,147,'赵州桥 · 隋代 · 主跨约 37 m');
+    plate(18,18,150,40);T('楔石 13 块',30,44,15,C.muted,'left');
+  }
+},
+/* 5 ─ 悬索 */
+{ k:'第 6 站 · 悬索', t:'悬索：把拱倒过来',
+  brief:'悬索桥把拱“倒过来”：<em>主缆受拉</em>，塔受压。拖动“车流”，看缆的形状怎么变。',
+  ctrls:()=>`<div class="sline"><span>桥面上的车流</span><b id="qv2">一半</b></div>
+  <input id="qsl2" type="range" min="0" max="1" step="0.01" value="0.5">
+  <div class="row"><button data-act="anchor" class="primary">松开右边的锚碇</button><button data-act="rebuild2">重建</button></div>`,
+  reset:()=>{S.q=.5;S.s=0;},
+  tick:(dt)=>{if(S.anchor)S.s=Math.min(1,S.s+dt*.9);},
+  draw:(dt,t)=>{
+    bg();
+    const s=S.s,tl=[230,140],tr=[470,140],deck=330,base=400;
+    const sag=46+S.q*60,cx=(tl[0]+tr[0])/2;
+    const tilt=s*26;                                    /* 锚碇松了：右塔被拉得往中间倒 */
+    ground(base,40,720);
+    /* 锚碇 */
+    rr(92,base-40,46,40,4,'#2b3a55',C.line,1);rr(622+ s*40,base-40,46,40,4,s>0?'#5a2a35':'#2b3a55',s>0?C.red:C.line,1);
+    T('锚碇',115,456,13,C.muted,'center');T(s>0?'锚碇松了':'锚碇',645+s*40,456,13,s>0?C.red:C.muted,'center');
+    /* 桥面 */
+    const ddy=s*60;
+    seg(70,deck+ddy,690,deck+ddy,'#8fa3c8',7);
+    /* 主缆：两塔之间为抛物线，两侧到锚碇 */
+    const yl=x=>{const u=(x-cx)/((tr[0]-tl[0])/2);return tl[1]+sag*(1-u*u);};
+    ctx.beginPath();ctx.moveTo(115+s*30,base-40);
+    ctx.quadraticCurveTo(tl[0]-40,tl[1]+40,tl[0],tl[1]);
+    for(let x=tl[0];x<=tr[0];x+=6)ctx.lineTo(x,yl(x)+s*(x-cx)*.12);
+    ctx.quadraticCurveTo(tr[0]+40,tr[1]+40,645-s*30,base-40);
+    ctx.strokeStyle=TENSION;ctx.lineWidth=4;ctx.stroke();
+    /* 吊索 */
+    for(let x=tl[0]+18;x<tr[0];x+=24){seg(x,yl(x)+s*(x-cx)*.12,x,deck+ddy,'rgba(55,226,213,.45)',1.5);}
+    /* 两座塔（受压：橙色） */
+    [tl,tr].forEach((p,i)=>{const dx=i? -tilt:0;
+      ctx.beginPath();ctx.moveTo(p[0]-16+dx,base);ctx.lineTo(p[0]-9, p[1]);ctx.lineTo(p[0]+9,p[1]);ctx.lineTo(p[0]+16+dx,base);ctx.closePath();
+      ctx.fillStyle='#7a4a1f';ctx.fill();ctx.strokeStyle=COMP;ctx.lineWidth=2;ctx.stroke();
+      arrow(p[0]+dx*.5,base-20,p[0]+dx*.5,p[1]+24,COMP,3,10);});
+    T('塔：受压',tl[0]-62,300,14,COMP,'center','700');T('塔：受压',tr[0]+62,300,14,COMP,'center','700');
+    /* 主缆拉力：沿缆指向锚碇 */
+    arrow(150,205,118,238,TENSION,3,10);arrow(556,205,588,238,TENSION,3,10);
+    T('主缆：受拉',cx,tl[1]+sag+36,15,TENSION,'center','700');
+    T('车流越多 → 缆越往下垂、拉得越紧',cx,480-14,13,C.muted,'center');
+    if(s>=1){T('锚碇拉不住 → 塔被缆拽倒',380,90,20,C.red,'center','700');}
+    inset(IMG.akashi,530,18,214,147,'明石海峡大桥 · 主跨 1991 m · 1998 年');
+    plate(18,18,150,40);T('主缆下垂 '+Math.round(sag)+'（按比例）',30,44,14,C.text,'left','700');
+  }
+},
+/* 6 ─ 桁架拆杆 */
+{ k:'第 7 站 · 桁架', t:'拆掉一根杆，桥还站得住吗？',
+  brief:'桁架桥上每一根杆，不是<em>受拉</em>就是<em>受压</em>。点掉几根杆，看桥什么时候塌。',
+  ctrls:()=>`<div class="legend"><span><i style="background:${C.cyan}"></i>受拉</span><span><i style="background:${C.orange}"></i>受压</span><span><i style="background:#4a5a75"></i>已拆掉</span></div>
+  <div class="row"><button data-act="reset7" class="primary">全部装回去</button></div>`,
+  reset:()=>{S.rem={};S.res=null;S.dirty=true;S.coll=0;S.sc=30/Math.max(1e-9,maxAbs(solveTruss({}).u));},
+  click:(x,y)=>{
+    if(S.res&&!S.res.ok)return;
+    let best=-1,bd=10;
+    TM.forEach((m,k)=>{if(S.rem[k])return;const d=distSeg(x,y,TN[m[0]][0],TN[m[0]][1],TN[m[1]][0],TN[m[1]][1]);
+      if(d<bd){bd=d;best=k;}});
+    if(best<0)return;
+    S.rem[best]=!S.rem[best];S.dirty=true;
+    const n=Object.keys(S.rem).length;
+    if(n===1)fb('拆掉了 1 根。桥还稳吗？看杆的颜色有没有变化。');
+  },
+  draw:(dt,t)=>{
+    bg();
+    if(S.dirty){S.res=solveTruss(S.rem);S.dirty=false;
+      if(!S.res.ok){S.coll=Math.min(1,S.coll+0);fb('塌了！杆数 + 支座已经锁不住所有节点，桥变成了一个能活动的“机构”。','bad');}}
+    const r=S.res,ok=r.ok;
+    S.coll+=(ok?0:(1-S.coll)*Math.min(1,dt*2));
+    const sc=ok?S.sc:1;                                   /* 完整桁架的变形固定放大到约 30px，拆杆后变形增大真实可见 */
+    const P=T_N=>[TN[T_N][0]+(ok?r.u[2*T_N]*sc:0),TN[T_N][1]+(ok?r.u[2*T_N+1]*sc:0)+S.coll*140*(T_N>0&&T_N<6?1:.3)];
+    ground(412,40,720);
+    /* 支座 */
+    ctx.beginPath();ctx.moveTo(TN[0][0],378);ctx.lineTo(TN[0][0]-24,412);ctx.lineTo(TN[0][0]+24,412);ctx.closePath();ctx.fillStyle='#1b2c4a';ctx.fill();ctx.strokeStyle=C.blue;ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(TN[6][0],378);ctx.lineTo(TN[6][0]-24,412);ctx.lineTo(TN[6][0]+24,412);ctx.closePath();ctx.fillStyle='#1b2c4a';ctx.fill();ctx.stroke();
+    /* 桥面（在梁下方） */
+    const b0=P(0),b6=P(6);seg(b0[0],b0[1]+12,b6[0],b6[1]+12,'#8fa3c8',6);
+    /* 荷载 */
+    for(let i=1;i<=5;i++){const p=P(i);arrow(p[0],p[1]-160,p[0],p[1]-122,C.gold,3,10);}
+    T('桥面重量',P(3)[0],130,13,C.gold,'center');
+    /* 杆件 */
+    const maxN=Math.max(.01,...(ok?r.N:[1]).map(Math.abs));
+    TM.forEach((m,k)=>{const a=P(m[0]),b=P(m[1]);
+      if(S.rem[k]){seg(a[0],a[1],b[0],b[1],'#4a5a75',2,[6,7]);return;}
+      const N=ok?r.N[k]:0,col=N>0?TENSION:COMP,w=2.5+7*Math.abs(N)/maxN;
+      seg(a[0],a[1],b[0],b[1],col,w);});
+    TN.forEach((n,i)=>{const p=P(i);ctx.beginPath();ctx.arc(p[0],p[1],5.5,0,7);ctx.fillStyle='#0d1628';ctx.fill();ctx.strokeStyle='#cfd8ea';ctx.lineWidth=2;ctx.stroke();});
+    const mAct=TM.length-Object.keys(S.rem).length;
+    plate(18,18,262,62);
+    T('杆 '+mAct+' + 支座 3 = '+(mAct+3)+'　　节点 12 × 2 = 24',30,42,14,C.text,'left','700');
+    T(ok?(mAct+3>24?'多出 '+(mAct+3-24)+' 个约束，还有备份':'刚好卡住，再拆一根就塌'):'杆数不够 → 变成机构',30,66,14,ok?C.green:C.red,'left','700');
+    if(!ok)T('塌了',380,120,28,C.red,'center','700');
+    else if(Object.keys(S.rem).length===0)T('点任意一根杆把它拆掉',380,120,15,C.muted,'center');
+  }
+},
+/* 7 ─ 高楼风摆（真实 3D） */
+{ k:'第 8 站 · 高楼', t:'风一吹，楼会晃',
+  brief:'真实三维框架。<em>拖动</em>画面旋转视角，点「来一阵风」，再加斜撑或剪力墙，比较楼顶晃动。',
+  ctrls:()=>`<div class="row"><button class="primary" data-act="gust8">来一阵风</button></div>
+  <div class="grid3">
+   <button data-act="mode8" data-m="none">不加支撑</button>
+   <button data-act="mode8" data-m="brace">加斜撑</button>
+   <button data-act="mode8" data-m="wall">加剪力墙</button></div>`,
+  reset:()=>{S.mode='none';S.x=0;S.vx=0;S.gust=0;S.yaw=.7;S.pitch=.42;},
+  d3:true,
+  dragStart:()=>({orbit:1}),
+  dragMove:(x,y,d,dx,dy)=>{S.yaw+=dx*.008;S.pitch=Math.max(.08,Math.min(1.2,S.pitch+dy*.005));},
+  click:()=>{},
+  tick:(dt)=>{const K={none:6,brace:30,wall:90}[S.mode],om=Math.sqrt(K),z=.04;
+    if(S.gust>0)S.gust-=dt;
+    const f=(S.gust>0?7:0)+.9+.5*Math.sin(performance.now()/700);
+    S.vx+=(-K*S.x-2*z*om*S.vx+f*(S.mode==='none'?1:.55))*dt;S.x+=S.vx*dt;},
+  tick3:()=>{apply3D();},
+  draw:()=>{
+    if(noWebGL())return;hud();
+    const cm=S.x*40;
+    plate(18,18,206,62);T('楼顶摆动',30,40,13,C.muted);
+    T(Math.abs(cm).toFixed(1)+' cm',30,70,24,Math.abs(cm)>25?C.red:(Math.abs(cm)>8?C.gold:C.green),'left','700');
+    plate(W-232,18,214,40);
+    T({none:'纯框架',brace:'框架 + 斜撑',wall:'框架 + 剪力墙'}[S.mode],W-30,44,15,C.text,'right','700');
+    if(S.gust>0)T('风 →',30,H-26,15,C.red,'left','700');
+    else T('拖动画面旋转 · 点「来一阵风」',W/2,H-22,14,C.muted,'center');
+  }
+},
+/* 8 ─ 材料 */
+{ k:'第 9 站 · 材料', t:'谁怕拉，谁怕压？',
+  brief:'选一种材料，<em>拉一拉</em>再<em>压一压</em>（同样大的力）。谁怕拉？谁怕压？',
+  ctrls:()=>`<div class="grid2">
+   <button class="mat" data-act="mat" data-id="stone">石材<small>山里开采的岩</small></button>
+   <button class="mat" data-act="mat" data-id="conc">混凝土<small>水泥 + 砂石</small></button>
+   <button class="mat" data-act="mat" data-id="wood">木材<small>顺纹方向</small></button>
+   <button class="mat" data-act="mat" data-id="steel">钢<small>铁 + 碳</small></button>
+   <button class="mat" data-act="mat" data-id="rc">钢筋混凝土<small>混凝土 + 钢筋</small></button></div>
+  <div class="row"><button class="primary" data-act="pull9">拉一拉</button><button data-act="push9">压一压</button></div>`,
+  reset:()=>{S.mat='stone';S.test=null;S.p=0;},
+  tick:(dt)=>{
+    if(S.test&&S.p<1){S.p=Math.min(1,S.p+dt*1.4);
+      const M=MATS[S.mat],LOAD=40;
+      if(S.p>=1){const ok=S.test==='t'?M.t>=LOAD:M.c>=LOAD;
+        if(S.mat==='rc'&&S.test==='t')fb('钢筋混凝土：混凝土自己开裂了，但钢筋接住了拉力——所以桥墩、楼板里都要放钢筋。','good');
+        else if(ok)fb(M.n+'扛住了'+(S.test==='t'?'拉':'压')+'。','good');
+        else fb(M.n+'被'+(S.test==='t'?'拉断了：它怕拉。':'压碎了')+'：它'+(S.test==='t'?'怕拉不怕压。':'怕压。'),'bad');}}
+  },
+  draw:(dt,t)=>{
+    bg();
+    const M=MATS[S.mat];if(!M)return;
+    const LOAD=40,frac=S.test?Math.min(1,S.p):0,load=LOAD*frac;
+    const cy=220,L=300,h=60,x1=380-L/2,x2=380+L/2;
+    const failed=S.test==='t'?M.t<LOAD:(S.test==='c'?M.c<LOAD:false);
+    const broke=failed&&frac>=1;
+    /* 试件 */
+    const col=broke?C.red:M.col;
+    if(S.test==='t'){
+      const ext=frac*(M.t>=LOAD?.06:0)+ (broke?26:0);
+      rr(x1-8-ext,cy-h/2,L*.47,h,6,col,'rgba(255,255,255,.25)',1);
+      rr(x2-L*.47+8+ext,cy-h/2,L*.47,h,6,col,'rgba(255,255,255,.25)',1);
+      if(!broke&&S.test){arrow(x1-60,cy,x1-20,cy,TENSION,4,14);arrow(x2+60,cy,x2+20,cy,TENSION,4,14);}
+      else{T('拉断了',380,cy-50,22,C.red,'center','700');
+        ctx.strokeStyle=C.red;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(370,cy-30);ctx.lineTo(384,cy-8);ctx.lineTo(374,cy+12);ctx.lineTo(386,cy+30);ctx.stroke();}
+      if(S.mat==='rc'){seg(x1-8-ext,cy,x2+8+ext,cy,C.cyan,3);T('钢筋在拉',380,cy+h/2+22,13,TENSION,'center');}
+    }else{
+      const sh=frac*(M.c>=LOAD?.08:0);
+      rr(x1+L*sh/2,cy-h/2*(1-sh),L*(1-sh),h*(1-sh),6,col,'rgba(255,255,255,.25)',1);
+      if(!broke&&S.test){arrow(x1-60,cy,x1-20,cy,COMP,4,14);arrow(x2+60,cy,x2+20,cy,COMP,4,14);}
+      else if(broke)T('压碎了',380,cy-50,22,C.red,'center','700');
+    }
+    T(M.n+'试件',380,110,20,C.text,'center','700');
+    /* 应力表 */
+    plate(18,18,190,58);T('加到 '+(S.test?Math.round(load):0)+' MPa',30,42,14,C.muted,'left');
+    rr(30,50,150,10,5,'rgba(8,20,38,.9)',C.line,1);rr(31,51,148*frac,8,4,broke?C.red:(S.test==='t'?TENSION:COMP));
+    /* 抗拉 / 抗压柱（开方刻度，让小值也看得见） */
+    const bars=[[M.t,'抗拉',TENSION,300],[M.c,'抗压',COMP,360]];
+    bars.forEach(b=>{T(b[1],40,b[3]+8,15,C.muted);
+      rr(100,b[3]-14,300*Math.sqrt(b[0]/400)/Math.sqrt(1)*1,16,4,'rgba(8,20,38,.9)',C.line,1);
+      rr(101,b[3]-13,298*Math.sqrt(b[0]/400),14,4,b[2]);
+      T(b[0]+' MPa',100+300*Math.sqrt(b[0]/400)+10,b[3]+4,14,C.text,'left','700');});
+    T('强度不到 40 MPa 的，在这一关就会被拉断或压坏',380,440,13,C.muted,'center');
+    T('柱长按 √强度 画，让 3 MPa 也看得见',380,462,12,C.muted,'center');
+  }
+},
+/* 9 ─ 跨江选桥 */
+{ k:'第 10 站 · 选桥', t:'跨江，选哪种桥？',
+  brief:'拖动滑块改变江面宽度，再选一种桥型。<em>跨度</em>决定工程师选什么桥。',
+  ctrls:()=>`<div class="sline"><span>江面宽度</span><b id="spv">300 m</b></div>
+  <input id="spsl" type="range" min="0" max="1" step="0.005" value="0.42">
+  <div class="grid3">
+   <button data-act="type" data-m="beam">梁桥</button>
+   <button data-act="type" data-m="arch">拱桥</button>
+   <button data-act="type" data-m="susp">悬索桥</button></div>`,
+  reset:()=>{S.span=300;S.type=null;},
+  draw:(dt,t)=>{
+    bg();
+    const span=S.span,ty=S.type;
+    /* 江面：对数刻度，50 m 到 2500 m */
+    const x1=150,x2=610,w=x2-x1,LW=Math.log(50);
+    const px=v=>x1+Math.log(Math.max(50,Math.min(2500,v))/50)/LW*w;
+    const rx=px(span);
+    /* 河床、两岸、水 */
+    ctx.fillStyle='#16233b';ctx.fillRect(x1-40,300,w+80,150);
+    ctx.fillStyle='#1b2c4a';ctx.fillRect(x1-40,300,40,150);ctx.fillRect(x2,300,40,150);
+    ctx.fillStyle='rgba(91,157,255,.14)';ctx.fillRect(x1,330,w,60);
+    for(let i=0;i<7;i++){const xx=x1+((t*30+i*97)%w);seg(xx,350+i%3*8,xx+18,350+i%3*8,'rgba(91,157,255,.35)',1.5);}
+    T('江面 '+Math.round(span)+' m',rx+10,316,14,C.blue,'left','700');
+    /* 刻度 */
+    [50,100,300,600,1200,2000].forEach(v=>{const xx=px(v);seg(xx,440,xx,452,'#33507f',1);T(v+' m',xx,468,11,C.muted,'center');});
+    T('跨度（对数刻度）',x2,468,11,C.muted,'right');
+    /* 三种桥的常用区间：分三行画 */
+    const zones=[[50,300,'梁桥',C.blue,40],[50,575,'拱桥',COMP,60],[300,2023,'悬索桥',TENSION,80]];
+    zones.forEach(z=>{const a=px(z[0]),b=px(z[1]);
+      T(z[2],x1-14,z[4]+11,12,z[3],'right','700');
+      ctx.fillStyle=z[3];ctx.globalAlpha=.18;ctx.fillRect(a,z[4],b-a,14);ctx.globalAlpha=1;
+      rr(a,z[4]+2,Math.max(1,b-a),10,4,z[3]);});
+    /* 选中的桥 */
+    if(ty){
+      const a=x1+Math.log(Math.min(span,2500)/50)/Math.log(50)*w;
+      const okV=verdict(span,ty);
+      const L=rx-x1,yy=300;
+      if(ty==='beam'){seg(x1-40,yy,L+40,yy,'#8fa3c8',7);
+        const n=Math.max(1,Math.ceil(span/120));
+        for(let i=1;i<n;i++){const px=x1+L*i/n;seg(px,yy,px,330,'#5b6f8f',5);}}
+      if(ty==='arch'){ctx.beginPath();
+        for(let i=0;i<=40;i++){const th=Math.PI-i*Math.PI/40;ctx.lineTo(x1+L/2+L/2*Math.cos(th),yy+30-120*Math.sin(th));}
+        ctx.strokeStyle=C.stone;ctx.lineWidth=8;ctx.stroke();
+        ctx.beginPath();for(let i=0;i<=40;i++){const th=Math.PI-i*Math.PI/40;
+          ctx.lineTo(x1+L/2+L/2*Math.cos(th),yy+30-120*Math.sin(th));}
+        ctx.lineTo(rx,yy);ctx.lineTo(x1,yy);ctx.closePath();ctx.fillStyle='#16233b';ctx.fill();
+        seg(x1-20,yy,rx+20,yy,'#8fa3c8',7);}
+      if(ty==='susp'){const tl=[x1+L*.25,yy-150],tr=[x1+L*.75,yy-150];
+        [tl,tr].forEach(p=>{seg(p[0],p[1],p[0],yy+30,'#7a4a1f',8);});
+        ctx.beginPath();ctx.moveTo(x1,yy-60);ctx.quadraticCurveTo(tl[0]-30,tl[1]+30,tl[0],tl[1]);
+        const cx=(tl[0]+tr[0])/2;for(let x=tl[0];x<=tr[0];x+=6)ctx.lineTo(x,tl[1]+70*(1-Math.pow((x-cx)/((tr[0]-tl[0])/2),2)));
+        ctx.quadraticCurveTo(tr[0]+30,tr[1]+30,rx,yy-60);
+        ctx.strokeStyle=TENSION;ctx.lineWidth=3;ctx.stroke();
+        for(let x=tl[0]+12;x<tr[0];x+=18)seg(x,tl[1]+70*(1-Math.pow((x-(tl[0]+tr[0])/2)/((tr[0]-tl[0])/2),2)),x,yy,'rgba(55,226,213,.5)',1.2);
+        seg(x1,yy,rx,yy,'#8fa3c8',6);}
+      T(okV.title,380,130,22,okV.good?C.green:(okV.warn?C.gold:C.red),'center','700');
+      T(okV.note,380,160,14,C.text,'center');
+      plate(18,18,220,40);T('造价 '+okV.cost,30,44,15,C.text,'left','700');
+    }else{
+      T('先选一种桥型',380,130,20,C.muted,'center');
+    }
+  }
+},
+/* 10 ─ 地震共振 */
+{ k:'第 11 站 · 地震', t:'别和楼“合拍”',
+  brief:'地面来回晃，楼也跟着晃。调一调<em>楼的软硬</em>，看什么时候晃得最厉害。',
+  ctrls:()=>`<div class="sline"><span>楼的软硬（自振周期）</span><b id="tnv">1.0 s</b></div>
+  <input id="tnsl" type="range" min="0.3" max="3" step="0.05" value="1">
+  <div class="sline"><span>地面晃动的周期</span><b id="tgv">1.0 s</b></div>
+  <input id="tgsl" type="range" min="0.3" max="3" step="0.05" value="1">
+  <div class="row"><button class="primary" data-act="shake">开始晃</button><button data-act="stop11">停</button></div>`,
+  reset:()=>{S.tn=1;S.tg=1;S.on=false;S.x=0;S.v=0;S.peak=0;S.pt=0;},
+  tick:(dt)=>{
+    if(!S.on){S.x*=Math.pow(.02,dt);S.v=0;return;}
+    const sub=4,h=dt/sub,wn=2*Math.PI/S.tn,wg=2*Math.PI/S.tg;
+    for(let i=0;i<sub;i++){S.pt+=h;const ag=Math.sin(wg*S.pt);
+      S.v+=(-wn*wn*S.x-2*.04*wn*S.v+ag*1.2)*h;S.x+=S.v*h;}
+    S.peak=Math.max(S.peak*(1-dt*.5),Math.abs(S.x));
+  },
+  draw:(dt,t)=>{
+    bg();
+    const x1=150,x2=610,y0=420;
+    /* 地面 */
+    const g=S.on?-Math.sin(2*Math.PI/S.tg*S.pt)*10:0;
+    ctx.save();ctx.translate(g,0);
+    ctx.fillStyle='#1b2c4a';ctx.fillRect(x1-60,y0,x2-x1+120,40);
+    ground(y0,x1-60,x2+60);ctx.restore();
+    T('地面',x2+60,y0+58,13,C.muted,'right');
+    /* 楼：顶部位移与自振周期无关，按振型 (y/H)² 放大 */
+    const top=S.x*120,n=10,fh=34,bx=340,bw=80;
+    ctx.beginPath();ctx.moveTo(bx,y0);ctx.lineTo(bx+top*.25,y0-n*fh*.25);
+    ctx.lineTo(bx+top,y0-n*fh);ctx.lineTo(bx+bw+top,y0-n*fh);
+    ctx.lineTo(bx+bw+top*.25,y0-n*fh*.25);ctx.lineTo(bx+bw,y0);ctx.closePath();
+    ctx.fillStyle='#1b2c4a';ctx.fill();ctx.strokeStyle=C.blue;ctx.lineWidth=2;ctx.stroke();
+    for(let i=1;i<n;i++){const k=i/n,dx=top*k*k;seg(bx+4+dx,y0-i*fh,bx+bw-4+dx,y0-i*fh,'rgba(91,157,255,.3)',1);}
+    /* 位移标尺 */
+    if(Math.abs(top)>1){arrow(bx+bw/2,y0-n*fh-16,bx+bw/2+top,y0-n*fh-16,Math.abs(S.x)>.6?C.red:C.cyan,3,10);}
+    T('楼顶位移 '+(Math.abs(S.x)*300).toFixed(0)+' cm（按比例）',380,120,17,Math.abs(S.x)>.6?C.red:C.text,'center','700');
+    /* 频率比读数 */
+    const r=S.tg/S.tn,amp=1/Math.max(.02,Math.abs(1-r*r));   /* 共振处按阻尼限制放大倍数，避免无穷大 */
+    plate(18,18,214,62);T('周期比 '+(S.tg/S.tn).toFixed(2),30,42,14,C.muted,'left');
+    T(Math.abs(r-1)<.1?'共振！':(r>1?'楼太软，跟不上':'楼够硬，晃不大'),30,68,15,Math.abs(r-1)<.1?C.red:C.green,'left','700');
+    const bw2=Math.min(1,amp/10)*170;
+    rr(30,76,172,10,5,'rgba(8,20,38,.9)','rgba(120,160,220,.3)',1);rr(31,77,bw2,8,4,Math.abs(r-1)<.1?C.red:C.cyan);
+    T('放大倍数 '+amp.toFixed(1)+'×',30,104,13,C.text,'left','700');
+    T('阻尼比 4%：共振时晃得最厉害，但晃幅不会无限大',380,128,12,C.muted,'center');
+    plate(W-228,18,210,40);T(S.on?'正在晃':'点「开始晃」',W-30,44,15,S.on?C.red:C.muted,'right','700');
+  }
+},
+/* 11 ─ 收尾 */
+{ k:'第 12 站 · 收尾', t:'结构的三招，你记住了吗？',
+  brief:'把力变成<em>压</em>（拱）、变成<em>拉</em>（索）、用<em>三角形</em>把拉和压分给每一根杆（桁架）。<br>课后挑战：一张 A4 纸做桥，跨 30 cm，中间能放几枚硬币？',
+  ctrls:()=>`<div class="row"><button data-act="again">回到第 1 站</button></div>`,
+  draw:(dt,t)=>{
+    bg();
+    const items=[
+      [150,'拱','让石头受压','拱脚要守得住',COMP],
+      [380,'悬索','让钢受拉','锚碇要拉得住',TENSION],
+      [610,'桁架','三角形分力','少一根杆就可能塌',C.gold]];
+    items.forEach((it,i)=>{
+      const x=it[0],y=150;
+      rr(x-100,y-40,200,205,12,'#142239',it[4],2);
+      T(it[1],x,y-10,22,it[4],'center','700');
+      if(i===0){ctx.beginPath();for(let k=0;k<=30;k++){const th=Math.PI-k*Math.PI/30;
+        ctx.lineTo(x+70*Math.cos(th),y+70-60*Math.sin(th));}ctx.strokeStyle=it[4];ctx.lineWidth=5;ctx.stroke();
+        arrow(x-40,y+70,x-60,y+95,COMP,3,9);arrow(x+40,y+70,x+60,y+95,COMP,3,9);}
+      if(i===1){seg(x-62,y+10,x-62,y+100,'#7a4a1f',6);seg(x+62,y+10,x+62,y+100,'#7a4a1f',6);
+        ctx.beginPath();ctx.moveTo(x-100,y+72);ctx.lineTo(x-62,y+10);
+        for(let k=0;k<=40;k++){const u=-1+2*k/40;ctx.lineTo(x+62*u,y+10+60*(1-u*u));}
+        ctx.lineTo(x+100,y+72);ctx.strokeStyle=TENSION;ctx.lineWidth=3;ctx.stroke();
+        for(let hx=-50;hx<=50;hx+=20)seg(x+hx,y+10+60*(1-(hx/62)*(hx/62)),x+hx,y+62,'rgba(55,226,213,.5)',1.2);
+        seg(x-100,y+62,x+100,y+62,'#8fa3c8',5);}
+      if(i===2){const P=[[x-80,y+90],[x+80,y+90],[x,y+5]];P.forEach(p=>pin(p[0],p[1],5));
+        P.forEach((p,k)=>seg(p[0],p[1],P[(k+1)%3][0],P[(k+1)%3][1],k===0?TENSION:COMP,6));}
+      T(it[2],x,y+130,14,C.text,'center','700');T(it[3],x,y+150,12,C.muted,'center');
+    });
+    T('设计结构 = 想清楚力从哪里来、走哪条路、最后交给谁',380,H-24,17,C.cyan,'center','700');
+  }
+}
+];
+
+/* ========================= 三维演示台（Three.js 本地离线） ========================= */
+const cv3=document.getElementById('cv3');
+let R3=null;
+function cylBetween(a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),L=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,6),mat);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());return m;}
+function ensure3D(){
+  if(R3)return R3;
+  if(!window.THREE){R3={ok:false};return R3;}
+  let rd;try{rd=new THREE.WebGLRenderer({canvas:cv3,antialias:true});}catch(e){R3={ok:false};return R3;}
+  rd.setPixelRatio(Math.min(2,window.devicePixelRatio||1));rd.setSize(W,H,false);
+  rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;
+  if(THREE.sRGBEncoding!=null)rd.outputEncoding=THREE.sRGBEncoding;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x070d18);
+  scene.fog=new THREE.Fog(0x070d18,18,48);
+  const camera=new THREE.PerspectiveCamera(38,W/H,.1,200);
+  scene.add(new THREE.HemisphereLight(0x9fc2ff,0x04080f,.55));
+  const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(8,14,10);key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-10;key.shadow.camera.right=10;
+  key.shadow.camera.top=14;key.shadow.camera.bottom=-6;key.shadow.camera.near=1;key.shadow.camera.far=50;
+  scene.add(key);
+  const rim=new THREE.DirectionalLight(0x37e2d5,.5);rim.position.set(-10,8,-8);scene.add(rim);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x03060d}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  const grid=new THREE.GridHelper(30,30,0x4b7fbf,0x1f3d61);grid.position.y=.012;scene.add(grid);
+  /* 楼：10 层 × 3 × 3 跨 */
+  const FH=.9,NF=10,cx=[-1.8,-.6,.6,1.8],BLD_H=NF*FH;   /* 楼高（局部名，避免与画布高度 H 混淆） */
+  const g=new THREE.Group();scene.add(g);
+  const steel=new THREE.MeshStandardMaterial({color:0x9fb4d8,roughness:.5,metalness:.3});
+  const steel2=new THREE.MeshStandardMaterial({color:0x5b6f8f,roughness:.6,metalness:.2});
+  const braceMat=new THREE.MeshStandardMaterial({color:0x37e2d5,roughness:.4,metalness:.2});
+  const wallMat=new THREE.MeshStandardMaterial({color:0x8d949e,roughness:.85,metalness:.05,transparent:true,opacity:.55});
+  const parts=[];                                   /* 每个部件记住自己的高度，按振型平移 */
+  function add(mesh,y){mesh.castShadow=true;mesh.receiveShadow=true;g.add(mesh);
+    parts.push({m:mesh,y});return mesh;}
+  for(let f=0;f<NF;f++){const y0=f*FH;
+    cx.forEach(x=>cx.forEach(z=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.13,FH,.13),steel2);
+      m.position.set(x,y0+FH/2,z);add(m,y0+FH/2);}));
+    const yb=y0+FH-.06;
+    cx.forEach(z=>{const m=new THREE.Mesh(new THREE.BoxGeometry(3.6,.11,.11),steel);m.position.set(0,yb,z);add(m,yb);});
+    cx.forEach(x=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.11,.11,3.6),steel);m.position.set(x,yb,0);add(m,yb);});
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(3.6,.04,3.6),new THREE.MeshStandardMaterial({color:0x223452,roughness:.8}));
+    slab.position.set(0,y0+FH,0);add(slab,y0+FH);
+  }
+  const braces=new THREE.Group(),walls=new THREE.Group();g.add(braces);g.add(walls);
+  for(let f=0;f<NF;f++){const y0=f*FH+.06,y1=(f+1)*FH-.06;
+    [[-1.8,0],[1.8,0]].forEach(([x])=>{[-1.8,1.8].forEach(z=>{});
+      [-1.8,1.8].forEach(s=>{braces.add(cylBetween(new THREE.Vector3(x,y0,-1.8),new THREE.Vector3(x,y1,1.8),.04,braceMat));
+        braces.add(cylBetween(new THREE.Vector3(x,y0,1.8),new THREE.Vector3(x,y1,-1.8),.04,braceMat));});});
+    [[-1.8],[1.8]].forEach(([z])=>{braces.add(cylBetween(new THREE.Vector3(-1.8,y0,z),new THREE.Vector3(1.8,y1,z),.04,braceMat));
+      braces.add(cylBetween(new THREE.Vector3(1.8,y0,z),new THREE.Vector3(-1.8,y1,z),.04,braceMat));});
+    [[-1.8,0],[1.8,0]].forEach(([x])=>{const w=new THREE.Mesh(new THREE.BoxGeometry(.06,FH-.12,3.6),wallMat);w.position.set(x,y0+FH/2-.06,0);walls.add(w);});
+    [[-1.8],[1.8]].forEach(([z])=>{const w=new THREE.Mesh(new THREE.BoxGeometry(3.6,FH-.12,.06),wallMat);w.position.set(0,y0+FH/2-.06,z);walls.add(w);});
+  }
+  const wind=new THREE.Group();wind.visible=false;scene.add(wind);
+  for(let i=0;i<20;i++){const g2=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(1.8,0,0)]);
+    const ln=new THREE.Line(g2,new THREE.LineBasicMaterial({color:0xff8a96,transparent:true,opacity:.8}));
+    ln.userData={y:.6+i*.42,z:-2.2+(i%7)*.75,x:-8+((i*1.37)%12),sp:9+(i%3)*2};wind.add(ln);}
+  braces.visible=false;walls.visible=false;
+  R3={ok:true,renderer:rd,scene,camera,group:g,parts,braces,walls,wind,H:BLD_H};
+  return R3;
+}
+function apply3D(){
+  if(!R3||!R3.ok)return;
+  const mode=S.mode||'none';
+  R3.braces.visible=mode==='brace';R3.walls.visible=mode==='wall';
+  R3.parts.forEach(p=>{const k=p.y/R3.H;p.m.position.x=p.m.userData.bx==null?(p.m.userData.bx=p.m.position.x):p.m.userData.bx;
+    p.m.position.x=p.m.userData.bx+S.x*k*k;});
+  R3.braces.children.forEach(c=>{c.userData.bx==null&&(c.userData.bx=c.position.x);c.position.x=c.userData.bx+S.x*Math.pow(c.position.y/R3.H,2);});
+  R3.walls.children.forEach(c=>{c.userData.bx==null&&(c.userData.bx=c.position.x);c.position.x=c.userData.bx+S.x*Math.pow(c.position.y/R3.H,2);});
+  R3.wind.visible=S.gust>0;
+}
+function render3D(t){
+  if(!R3||!R3.ok)return;
+  const d=15,yaw=S.yaw||.7,pitch=S.pitch||.4,ty=4.5;
+  R3.camera.position.set(d*Math.cos(pitch)*Math.sin(yaw),ty+d*Math.sin(pitch),d*Math.cos(pitch)*Math.cos(yaw));
+  R3.camera.lookAt(0,ty,0);
+  if(R3.wind.visible)R3.wind.children.forEach(ln=>{const u=ln.userData;
+    ln.position.set((((u.x+t*u.sp)%12)+12)%12-6,u.y,u.z);});
+  R3.renderer.render(R3.scene,R3.camera);
+}
+function noWebGL(){
+  if(R3&&R3.ok)return false;
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  T('当前浏览器未启用 WebGL，三维演示无法显示',W/2,H/2,17,C.muted,'center');return true;
+}
+
+/* ========================= 桁架计算（刚度法，杆件只受轴力） ========================= */
+const TN=[];for(let i=0;i<=6;i++)TN.push([100+i*93.33,370]);for(let i=1;i<=5;i++)TN.push([100+i*93.33,270]);
+const TM=[];
+for(let i=0;i<6;i++)TM.push([i,i+1]);                 /* 下弦 */
+for(let i=0;i<4;i++)TM.push([7+i,8+i]);               /* 上弦 */
+for(let i=0;i<5;i++)TM.push([1+i,7+i]);               /* 竖杆 */
+TM.push([0,7],[11,6]);                                  /* 端斜杆 */
+TM.push([7,2],[8,3],[10,3],[11,4]);                  /* 斜杆：Pratt，左半向中间下斜，右半对称 */
+TM.push([2,9],[4,9]);                                  /* 中间两格各加一根，多出 2 个约束 */
+const FIXED=[0,1,13];
+function maxAbs(a){let m=0;for(const v of a)m=Math.max(m,Math.abs(v));return m;}
+function solveTruss(rem){
+  const nd=24,K=[];for(let i=0;i<nd;i++)K.push(new Float64Array(nd));
+  TM.forEach((m,k)=>{if(rem[k])return;const a=m[0],b=m[1];
+    const dx=TN[b][0]-TN[a][0],dy=TN[b][1]-TN[a][1],L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,kk=1000/L;
+    const ke=[ux*ux*kk,ux*uy*kk,-ux*ux*kk,-ux*uy*kk, ux*uy*kk,uy*uy*kk,-ux*uy*kk,-uy*uy*kk,
+      -ux*ux*kk,-ux*uy*kk,ux*ux*kk,ux*uy*kk, -ux*uy*kk,-uy*uy*kk,ux*uy*kk,uy*uy*kk];
+    const dofs=[2*a,2*a+1,2*b,2*b+1];
+    for(let i=0;i<4;i++)for(let j=0;j<4;j++)K[dofs[i]][dofs[j]]+=ke[i*4+j];});
+  const free=[];for(let i=0;i<nd;i++)if(!FIXED.includes(i))free.push(i);
+  const n=free.length,A=[],b=[];
+  for(let i=0;i<n;i++){A.push(Float64Array.from(K[free[i]].filter((_,j)=>free.includes(j))));b.push(free[i]%2?-.6:0);}
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;
+    if(p!==c){[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];}
+    if(Math.abs(A[c][c])<1e-9)return {ok:false};
+    for(let r=c+1;r<n;r++){const f=A[r][c]/A[c][c];if(!f)continue;
+      for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c];}}
+  const u=new Array(nd).fill(0);
+  for(let i=n-1;i>=0;i--){let s=b[i];for(let j=i+1;j<n;j++)s-=A[i][j]*u[free[j]];u[free[i]]=s/A[i][i];}
+  const N=TM.map((m,k)=>{if(rem[k])return 0;const a=m[0],c=m[1];
+    const dx=TN[c][0]-TN[a][0],dy=TN[c][1]-TN[a][1],L=Math.hypot(dx,dy);
+    return ((u[2*c]-u[2*a])*dx+(u[2*c+1]-u[2*a+1])*dy)*1000/(L*L);});
+  return {ok:true,u,N};
+}
+/* 材料：抗拉 / 抗压（MPa，约值） */
+const MATS={
+  stone:{n:'石材',t:7,c:120,col:C.stone},
+  conc:{n:'混凝土',t:3,c:30,col:C.concrete},
+  wood:{n:'木材',t:80,c:45,col:C.wood},
+  steel:{n:'钢',t:400,c:400,col:'#c9d3e6'},
+  rc:{n:'钢筋混凝土',t:200,c:30,col:'#9aa3b0'}};
+/* 选桥判定 */
+function verdict(span,ty){
+  if(ty==='beam'){
+    if(span<=300)return {good:1,title:'梁桥：可以',note:'最省钱、最省事，30 层以下的楼、300 m 以内的桥都靠它',cost:'★（最便宜）'};
+    if(span<=500)return {warn:1,title:'梁桥：太勉强',note:'梁又高又重，自己就会把自己压弯',cost:'★★★'};
+    return {title:'梁桥：不行',note:'梁太长，自己会把自己压弯。梁桥的世界纪录约 330 m',cost:'—'};}
+  if(ty==='arch'){
+    if(span<60)return {warn:1,title:'拱桥：小题大做',note:'几步路的小沟，用梁就行了',cost:'★★'};
+    if(span<=575)return {good:1,title:'拱桥：可以',note:'拱脚要站在坚硬的岩层上。世界纪录：平南三桥 575 m（2020）',cost:'★★'};
+    return {title:'拱桥：不行',note:'再长，石头和钢也压不住自己的重量了',cost:'—'};}
+  if(span<300)return {warn:1,title:'悬索桥：大材小用',note:'几十米的小河，用悬索太贵',cost:'★★★★★'};
+  if(span<=2023)return {good:1,title:'悬索桥：可以',note:'越长的跨度，越只能靠悬索。世界纪录：恰纳卡莱 1915 大桥 2023 m（2022）',cost:'★★★★'};
+  return {title:'悬索桥：不行',note:'目前人类造不出来的跨度',cost:'—'};}
+</script>
